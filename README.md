@@ -54,7 +54,27 @@ otpv [-v] [-s <source>] <image>
 
 The exit status is 0 only when the image matches the fused key(s). Anything else is a failure, including "keys not readable" or "nothing to check". That way the update can be aborted before it bricks the device.
 
+## Tests
+
+```sh
+meson setup build-tests -Dkey=none
+meson test -C build-tests
+```
+
+The tests don't depend on `-Dsoc` or BSP headers (`-Dkey=none` skips building `otpv`): every image format is built against a stub key driver and checked with generated images (`tests/test-<vendor>-<format>.c`). A replay test also runs every image in `tests/corpus/<vendor>-<format>/` through the parser. When the compiler supports it, the tests are built with AddressSanitizer and UndefinedBehaviorSanitizer.
+
+The image parsers handle untrusted input, so fuzz them after changing one (needs clang):
+
+```sh
+CC=clang meson setup build-fuzz -Dfuzz=true
+ninja -C build-fuzz
+mkdir -p corpus-hab
+build-fuzz/fuzz-imx-hab -close_fd_mask=1 -max_len=16384 corpus-hab tests/corpus/imx-hab
+```
+
+Add any crashing input to `tests/corpus/<vendor>-<format>/` once it is fixed, so the replay test keeps it fixed.
+
 ## Adding support
 
 - **New key driver for an existing SoC:** add `arch/<vendor>/<cpu>-key-<driver>.c` implementing `key_read()`, `key_driver_name` and `key_default_source`. Then add `<driver>` to the `key` choices in `meson_options.txt`.
-- **New SoC:** add it to the `socs` table in `meson.build` (vendor, image format, default key driver) and to the `soc` choices, then add its key driver(s). A new image format is one more `arch/<vendor>/<vendor>-<image-name>.c`. Document vendor specifics in `arch/<vendor>/README.md`.
+- **New SoC:** add it to the `socs` table in `meson.build` (vendor, image format, default key driver) and to the `soc` choices, then add its key driver(s). A new image format is one more `arch/<vendor>/<vendor>-<image-name>.c`, plus an entry in `test_formats` in `meson.build`, a `tests/test-<vendor>-<image-name>.c` and a seed corpus. Document vendor specifics in `arch/<vendor>/README.md`.
