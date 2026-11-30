@@ -54,6 +54,16 @@ otpv [-v] [-s <source>] <image>
 
 The exit status is 0 only when the image matches the fused key(s). Anything else is a failure, including "keys not readable" or "nothing to check". That way the update can be aborted before it bricks the device.
 
+### What it does and doesn't guarantee
+
+`otpv` catches an image that is signed with the wrong key, or that the ROM can't authenticate with any fused key. It does not verify the signature or the image hashes, so a correctly keyed image with a corrupt signature still passes. It is a "right key?" check, not a "will it boot?" check.
+
+### Using it in an updater
+
+- **Check the bytes you flash.** Copy the image to a location that only the updater can write (e.g. a private tmpfs), run `otpv` on that copy and flash that same copy. If you validate a file and then flash a path that someone else can still change, the check means nothing.
+- **Never take `-s` from the update.** The key source decides what counts as "fused". If the update package can point `-s` at a fuse dump of its choosing, any image passes. Use the default or a fixed value from the device configuration.
+- Treat any non-zero exit status as "do not flash".
+
 ## Tests
 
 ```sh
