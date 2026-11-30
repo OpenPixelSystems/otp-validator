@@ -1,0 +1,4 @@
+option('soc', type: 'combo', choices: ['imx8m', 'imx95'], value: 'imx95',
+	description: 'SoC to build the validator for')
+option('key', type: 'combo', choices: ['default', 'ele', 'ocotp', 'optee'], value: 'default',
+	description: 'Key retrieval driver (arch/<vendor>/<soc>-key-<key>.c), default: per SoC')
